@@ -132,10 +132,12 @@ The `cmd/` directory contains binary inspection tools used for reverse engineeri
 | `cmd/ammoref` | Per-player weapon entity refs + Hash1/Hash2 |
 | `cmd/hashscan` | Cross-replay hash search (locate-by-block-index) |
 | `cmd/enumstats` | Aggregate kill TLV stats across many replays (decoded killEnum / weaponEntRef64 across 402 kills / 85 replays) |
+| `cmd/hashreport` | Bounded corpus SPAWN counter/hash report for unknown entity classification research |
 
 ```bash
 go run ./cmd/probe match-R01.rec
 go run ./cmd/killdecode match-R01.rec
+go run ./cmd/hashreport -max-archives 3 -max-rounds 3 /path/to/replay-corpus
 ```
 
 ## Output Format
@@ -275,7 +277,8 @@ r6-replay-tool/
 │   ├── map_string.go    # ext: HouseY11 in stringer table
 │   └── ... (rest of upstream library)
 ├── docs/
-│   └── BINARY_FORMAT.md # Extended format reference
+│   ├── BINARY_FORMAT.md # Extended format reference
+│   └── HASH_REPORT.md   # Bounded corpus hash-report workflow
 ├── README.md
 ├── LICENSE
 └── go.mod
@@ -290,6 +293,7 @@ r6-replay-tool/
 - [ ] **Multi-round batch processing** — analyze entire match folders, aggregate stats across rounds
 - [ ] **Hostage/bomb objective detection** — identify objective entities in the binary
 - [ ] **Per-round entity prefix validation** — empirical findings contradict R01=0xF006/R02=0xF005 docs
+- [ ] **Expand unknown entity hash catalogue** — use `cmd/hashreport` on bounded pro-replay samples to validate candidate SPAWN hash classifications before runtime mappings
 
 ### Done
 - [x] Position extraction (SPAWN + FC-UPDATE)
