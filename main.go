@@ -14,9 +14,9 @@ package main
 import (
 	"bytes"
 	"encoding/hex"
-	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 
@@ -28,10 +28,34 @@ func main() {
 	outFile := flag.String("o", "", "Output JSON file (default: stdout)")
 	pretty := flag.Bool("pretty", false, "Pretty-print JSON output")
 	headerOnly := flag.Bool("header", false, "Only parse header info (fast)")
+	batchInput := flag.String("batch", "", "Analyze every .rec under a directory or zip archive")
+	batchOutDir := flag.String("out-dir", "batch-output", "Output directory for -batch results")
+	batchLimit := flag.Int("batch-limit", 0, "Maximum number of .rec files to analyze in -batch mode (0 = all)")
 	flag.Parse()
+
+	if *batchInput != "" {
+		opts := BatchOptions{
+			InputPath:  *batchInput,
+			OutputDir:  *batchOutDir,
+			Pretty:     *pretty,
+			HeaderOnly: *headerOnly,
+			Limit:      *batchLimit,
+		}
+		summary, err := RunBatch(opts)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error running batch: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Fprintf(os.Stderr, "Analyzed %d replay(s): %d succeeded, %d failed. Index: %s\n", summary.TotalRounds, summary.Succeeded, summary.Failed, summary.IndexPath)
+		if summary.Failed > 0 {
+			os.Exit(1)
+		}
+		return
+	}
 
 	if flag.NArg() < 1 {
 		fmt.Fprintln(os.Stderr, "Usage: r6-replay-tool [flags] <file.rec>")
+		fmt.Fprintln(os.Stderr, "       r6-replay-tool [flags] -batch <directory-or.zip> -out-dir <dir>")
 		fmt.Fprintln(os.Stderr, "\nFlags:")
 		flag.PrintDefaults()
 		os.Exit(1)
@@ -47,39 +71,14 @@ func main() {
 	}
 	defer f.Close()
 
-	// Create dissect reader (decompresses the replay)
-	reader, err := dissect.NewReader(f)
+	output, err := analyzeReplay(f, *headerOnly)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error reading replay: %v\n", err)
 		os.Exit(1)
 	}
 
-	// Capture decompressed bytes BEFORE Read() clears the buffer
-	var rawBuf bytes.Buffer
-	reader.Write(&rawBuf)
-	rawData := rawBuf.Bytes()
-
-	// Read() processes patterns: players, feedback, scores, time, ammo
-	err = reader.Read()
-	if err != nil && !dissect.Ok(err) {
-		fmt.Fprintf(os.Stderr, "Warning: partial read: %v\n", err)
-	}
-
-	// Build output
-	output := buildOutput(reader, rawData, *headerOnly)
-
-	// Run derived analytics (hits, trades, bomb plant, outcome, etc.)
-	if !*headerOnly {
-		enrichAnalysis(&output, reader)
-	}
-
 	// Marshal JSON
-	var jsonBytes []byte
-	if *pretty {
-		jsonBytes, err = json.MarshalIndent(output, "", "  ")
-	} else {
-		jsonBytes, err = json.Marshal(output)
-	}
+	jsonBytes, err := marshalJSON(output, *pretty)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error encoding JSON: %v\n", err)
 		os.Exit(1)
@@ -96,6 +95,35 @@ func main() {
 		os.Stdout.Write(jsonBytes)
 		fmt.Println()
 	}
+}
+
+func analyzeReplay(in io.Reader, headerOnly bool) (FullOutput, error) {
+	// Create dissect reader (decompresses the replay)
+	reader, err := dissect.NewReader(in)
+	if err != nil {
+		return FullOutput{}, err
+	}
+
+	// Capture decompressed bytes BEFORE Read() clears the buffer
+	var rawBuf bytes.Buffer
+	reader.Write(&rawBuf)
+	rawData := rawBuf.Bytes()
+
+	// Read() processes patterns: players, feedback, scores, time, ammo
+	err = reader.Read()
+	if err != nil && !dissect.Ok(err) {
+		fmt.Fprintf(os.Stderr, "Warning: partial read: %v\n", err)
+	}
+
+	// Build output
+	output := buildOutput(reader, rawData, headerOnly)
+
+	// Run derived analytics (hits, trades, bomb plant, outcome, etc.)
+	if !headerOnly {
+		enrichAnalysis(&output, reader)
+	}
+
+	return output, nil
 }
 
 // FullOutput combines header data with binary analysis.

@@ -114,7 +114,23 @@ r6-replay-tool -o analysis.json match-R01.rec
 
 # Header only (fast, no binary analysis)
 r6-replay-tool -header match-R01.rec
+
+# Analyze every .rec in a match folder or zip archive
+r6-replay-tool -batch ./Match-2026-04-19_16-15-19-32912 -out-dir ./analysis
+r6-replay-tool -batch ./BR62026_SAL_PO4_TLAvFAZE.zip -out-dir ./analysis -pretty
+
+# Triage only the first few discovered rounds
+r6-replay-tool -batch ./BR62026_SAL_PO4_TLAvFAZE.zip -out-dir ./sample-analysis -batch-limit 2
 ```
+
+### Batch Output
+
+Batch mode accepts a directory, a single `.rec`, or a `.zip` archive containing replay files. It recursively discovers `.rec` files, analyzes them in stable path order, and writes:
+
+- `NNN-<source>.json` — one normal round analysis JSON per replay
+- `index.json` — match/index summary with per-round metadata, success/error status, match grouping, round numbers, and aggregate kill/DBNO counts
+
+Existing single-round usage and JSON shape are unchanged.
 
 ### RE Inspection Tools
 
@@ -287,7 +303,6 @@ r6-replay-tool/
 - [ ] **Map Y11 Sledge secondary `0x63DC6FC00D`** — likely Reaper MK2 (family `0x63DC6FC0__`); not in current dump
 - [ ] **Refine `killEnum1=2` semantics** — verified Y11S1-only flag (39% of Y11 kills); specific meaning still unknown (wallbang? DBNO finish? marked target?)
 - [ ] **Web UI** — browser-based 2D/3D replay viewer with timeline scrubbing
-- [ ] **Multi-round batch processing** — analyze entire match folders, aggregate stats across rounds
 - [ ] **Hostage/bomb objective detection** — identify objective entities in the binary
 - [ ] **Per-round entity prefix validation** — empirical findings contradict R01=0xF006/R02=0xF005 docs
 
@@ -323,6 +338,7 @@ r6-replay-tool/
 - [x] Drone connect/disconnect lifecycle
 - [x] Score delta tracking
 - [x] Destruction events from TrackedEntities.HealthEvents
+- [x] Multi-round batch processing for folders and zip archives with per-round JSON + index summary
 - [x] CLI with JSON output
 
 ## Credits
