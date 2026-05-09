@@ -15,41 +15,30 @@ lifetimes, health event counts, and conservative candidate labels.
 Docs were added in `docs/HASH_REPORT.md`, with README updates for the new RE
 tool and the unknown-hash research TODO.
 
+## Upstream PR Description
+
+Use [`PR_DESCRIPTION.md`](PR_DESCRIPTION.md) for the polished copy-paste PR body.
+
+Suggested PR title:
+
+`tooling: add bounded corpus hash report for entity research`
+
 ## Test Evidence
 
 - `GOCACHE=/tmp/go-cache go test ./...`
 - `GOCACHE=/tmp/go-cache go run ./cmd/hashreport -max-archives 1 -max-rounds 1 /home/vqx/openclaw-workspace/data/r6-replays/replays`
   - scanned 1 round, failed 0
-  - wrote `/tmp/hashreport-sample.json`
+  - observed 16 counter summaries, 100 hash summaries, and 371 unknown/tracked-missing evidence rows
+  - wrote `/tmp/hashreport-subagent-sample.json`
 - `GOCACHE=/tmp/go-cache go run ./cmd/hashreport -format csv -max-archives 1 -max-rounds 1 /home/vqx/openclaw-workspace/data/r6-replays/replays`
-  - emitted CSV rows for unknown/tracked-missing evidence
+  - emitted CSV headers and evidence rows for unknown/tracked-missing records
 - `GOCACHE=/tmp/go-cache go run ./cmd/hashreport -max-archives 3 -max-rounds 3 /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_SAL_PO4_TLAvFAZE.zip /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_NAL_DAY7_M80vREBELLION.zip /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_NAL_DAY8_DZvWC.zip`
   - scanned 3 Y11 rounds, failed 0
-  - wrote `/tmp/hashreport-y11-3rounds.json`
-  - surfaced `standard_drone_candidate` and `projectile_vfx_candidate` records
+  - wrote `/tmp/hashreport-y11-3rounds-subagent.json`
+  - surfaced candidate evidence including `standard_drone_candidate` and `projectile_vfx_candidate`
 
-## Suggested PR Title
+## Reviewer Notes
 
-`tooling: add bounded corpus hash report for entity research`
-
-## Suggested PR Body
-
-```markdown
-## Summary
-
-- add `cmd/hashreport` to scan bounded `.rec`/zip corpus samples for SPAWN
-  counter/hash evidence
-- report counter/hash distributions, runtime classifications, frame counts,
-  lifetimes, and candidate labels as JSON or CSV
-- document the workflow in `docs/HASH_REPORT.md` and link it from the README
-
-This complements PR #7 by providing validation tooling for SpawnHashA and
-unknown entity research without changing runtime entity classification.
-
-## Test plan
-
-- `GOCACHE=/tmp/go-cache go test ./...`
-- `GOCACHE=/tmp/go-cache go run ./cmd/hashreport -max-archives 1 -max-rounds 1 /home/vqx/openclaw-workspace/data/r6-replays/replays`
-- `GOCACHE=/tmp/go-cache go run ./cmd/hashreport -format csv -max-archives 1 -max-rounds 1 /home/vqx/openclaw-workspace/data/r6-replays/replays`
-- `GOCACHE=/tmp/go-cache go run ./cmd/hashreport -max-archives 3 -max-rounds 3 /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_SAL_PO4_TLAvFAZE.zip /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_NAL_DAY7_M80vREBELLION.zip /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_NAL_DAY8_DZvWC.zip`
-```
+- This branch adds offline validation tooling only; it does not alter parser output or runtime entity classification.
+- Candidate labels intentionally keep conservative `_candidate` wording. Runtime mappings belong in targeted parser changes after corpus validation.
+- The sample validation paths are local corpus paths; upstream reviewers can substitute any `.rec`, `.zip`, or corpus directory.
