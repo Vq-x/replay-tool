@@ -16,13 +16,16 @@ Add batch replay analysis for folders and zip archives
 
 ## Test Evidence
 
+Latest local validation after rebasing onto upstream `dd535f6`:
+
+- `gofmt -w batch.go batch_test.go main.go`
 - `GOCACHE=/tmp/replay-tool-gocache go test ./...`
-- `GOCACHE=/tmp/replay-tool-gocache go run . -batch /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_SAL_PO4_TLAvFAZE.zip -out-dir /tmp/replay-tool-batch-validation -batch-limit 1`
+- `GOCACHE=/tmp/replay-tool-gocache go run . -batch /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_SAL_PO4_TLAvFAZE.zip -out-dir /tmp/replay-tool-batch-cron-20260512T1427 -batch-limit 1`
 
 Validation output:
 
-- `Analyzed 1 replay(s): 1 succeeded, 0 failed. Index: /tmp/replay-tool-batch-validation/index.json`
-- Wrote `/tmp/replay-tool-batch-validation/index.json`.
+- `Analyzed 1 replay(s): 1 succeeded, 0 failed. Index: /tmp/replay-tool-batch-cron-20260512T1427/index.json`
+- Wrote `/tmp/replay-tool-batch-cron-20260512T1427/index.json`.
 - Wrote one per-round JSON for the first zip entry, about 22 MB.
 - Index sample: match `fb299304-4ca5-459a-89a9-ab2608ddaa69`, map `FortressY10`, mode `Bomb`, 10 players, 7 kills, 4 DBNOs.
 

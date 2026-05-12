@@ -32,13 +32,16 @@ The README already tracks multi-round batch processing as a TODO. Local/pro repl
 
 ### Testing
 
+Latest local validation after rebasing onto upstream `dd535f6`:
+
+- `gofmt -w batch.go batch_test.go main.go`
 - `GOCACHE=/tmp/replay-tool-gocache go test ./...`
-- `GOCACHE=/tmp/replay-tool-gocache go run . -batch /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_SAL_PO4_TLAvFAZE.zip -out-dir /tmp/replay-tool-batch-validation -batch-limit 1`
+- `GOCACHE=/tmp/replay-tool-gocache go run . -batch /home/vqx/openclaw-workspace/data/r6-replays/replays/BR62026_SAL_PO4_TLAvFAZE.zip -out-dir /tmp/replay-tool-batch-cron-20260512T1427 -batch-limit 1`
 
 Validation sample from the local pro replay corpus:
 
 - Batch run analyzed 1 replay: 1 succeeded, 0 failed.
-- Wrote `/tmp/replay-tool-batch-validation/index.json`.
+- Wrote `/tmp/replay-tool-batch-cron-20260512T1427/index.json`.
 - Wrote one per-round JSON artifact for the first ZIP entry (~22 MB).
 - Index metadata included match `fb299304-4ca5-459a-89a9-ab2608ddaa69`, map `FortressY10`, mode `Bomb`, 10 players, 7 kills, and 4 DBNOs.
 
