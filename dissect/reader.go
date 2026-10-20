@@ -401,17 +401,18 @@ func (r *Reader) Write(w io.Writer) (n int, err error) {
 // sets to the initial (pre-swap) pick. This is needed because readAtkOpSwap
 // cannot reliably match players in Y10S4+ replays.
 func (r *Reader) reconcileOperatorSwaps() {
-	// Build reverse map: uppercase ASCII-folded operator name -> Operator ID
+	// Header display names may contain spaces absent from enum names
+	// (for example, "SOLID SNAKE" versus "SolidSnake").
 	nameToOp := make(map[string]Operator, len(_Operator_map))
 	for op, name := range _Operator_map {
-		nameToOp[strings.ToUpper(foldAccents(name))] = op
+		nameToOp[operatorNameKey(name)] = op
 	}
 	for i, p := range r.Header.Players {
 		if p.RoleName == "" {
 			continue
 		}
-		headerName := strings.ToUpper(foldAccents(p.RoleName))
-		currentName := strings.ToUpper(foldAccents(p.Operator.String()))
+		headerName := operatorNameKey(p.RoleName)
+		currentName := operatorNameKey(p.Operator.String())
 		if currentName == headerName {
 			continue
 		}
@@ -433,6 +434,12 @@ func (r *Reader) reconcileOperatorSwaps() {
 			Operator: newOp,
 		})
 	}
+}
+
+// operatorNameKey normalizes display-name whitespace, case and existing Latin
+// accent variants without changing the canonical operator name in output.
+func operatorNameKey(name string) string {
+	return strings.Join(strings.Fields(strings.ToUpper(foldAccents(name))), "")
 }
 
 // foldAccents replaces common accented Latin characters with their ASCII base.
