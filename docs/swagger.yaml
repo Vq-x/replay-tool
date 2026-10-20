@@ -60,7 +60,10 @@ definitions:
       target:
         type: string
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       type:
         description: '"kill", "death", "dbno"'
         type: string
@@ -68,9 +71,10 @@ definitions:
         description: KillEnum4 - 1
         type: integer
       weaponEntRef64:
-        description: |-
-          Extended TLV properties from kill/DBNO records (Y9S2+, scanned in 256-byte window).
-          Semantics verified across 402 kills from 85 replays spanning Y9S1 → Y11S1_Alpha03.
+        description: 'Extended TLV properties from kill/DBNO records (Y9S2+, scanned
+          in 256-byte window).
+
+          Semantics verified across 402 kills from 85 replays spanning Y9S1 → Y11S1_Alpha03.'
         type: integer
       weaponId:
         description: hash 0x65DD6CF8 — session-variable ID of killing weapon
@@ -81,18 +85,23 @@ definitions:
       planterIndex:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       username:
         type: string
       x:
         type: number
-      "y":
+      y:
         type: number
       z:
         type: number
     type: object
   analysis.BombSiteInfo:
     properties:
+      centerStatus:
+        type: string
       centerX:
         type: number
       centerY:
@@ -136,7 +145,10 @@ definitions:
       gadgetType:
         type: string
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.DroneEventEntry:
     properties:
@@ -149,7 +161,10 @@ definitions:
       seq:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.EntityTrack:
     properties:
@@ -207,7 +222,10 @@ definitions:
       playerIndex:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       toWeaponId:
         type: integer
     type: object
@@ -227,7 +245,10 @@ definitions:
       offset:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       type:
         type: string
     type: object
@@ -235,10 +256,15 @@ definitions:
     properties:
       headshot:
         type: boolean
+      rawCountdownSecs:
+        type: number
       text:
         type: string
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       type:
         description: '"kill", "death", "dbno", "action_start", "round_end"'
         type: string
@@ -252,7 +278,10 @@ definitions:
       offset:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.HealthUpdate:
     properties:
@@ -287,7 +316,10 @@ definitions:
           (=0)'
         type: string
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.HitEvent:
     properties:
@@ -298,7 +330,10 @@ definitions:
         description: matched a headshot kill
         type: boolean
       hitTimeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       hpAfter:
         description: target HP after this hit
         type: number
@@ -311,7 +346,10 @@ definitions:
       shooterIndex:
         type: integer
       shotTimeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       shotX:
         type: number
       shotY:
@@ -339,7 +377,10 @@ definitions:
       playerIndex:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.LibraryCameraFrame:
     properties:
@@ -358,7 +399,10 @@ definitions:
       qz:
         type: number
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       yawDeg:
         type: number
     type: object
@@ -367,7 +411,10 @@ definitions:
       binOffset:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       type:
         type: string
     type: object
@@ -385,13 +432,18 @@ definitions:
         type: number
       playerIndex:
         type: integer
+      rawCountdownSecs:
+        type: number
       seq:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       x:
         type: number
-      "y":
+      y:
         type: number
       yaw:
         type: number
@@ -430,8 +482,13 @@ definitions:
         type: integer
       playerIndex:
         type: integer
-      timeSecs:
+      rawCountdownSecs:
         type: number
+      timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
+        type: number
+        x-nullable: true
       toOperator:
         type: string
       username:
@@ -448,23 +505,26 @@ definitions:
       primaryGadget:
         allOf:
         - $ref: '#/definitions/analysis.LoadoutItem'
-        description: |-
-          PrimaryGadget is the operator's signature gadget (e.g., Bandit's SHOCK WIRE).
-          Read from auxHash slot 0x1DA32C08 (slotOperatorGadget).
+        description: 'PrimaryGadget is the operator''s signature gadget (e.g., Bandit''s
+          SHOCK WIRE).
+
+          Read from auxHash slot 0x1DA32C08 (slotOperatorGadget).'
       primaryWeapon:
         $ref: '#/definitions/analysis.LoadoutItem'
       reinforcement:
         allOf:
         - $ref: '#/definitions/analysis.LoadoutItem'
-        description: |-
-          Reinforcement is the wall-reinforcement record for defenders (count is fixed by
-          game rules at 2/player, not loadout choice). Read from auxHash slot 0x9B559835.
+        description: 'Reinforcement is the wall-reinforcement record for defenders
+          (count is fixed by
+
+          game rules at 2/player, not loadout choice). Read from auxHash slot 0x9B559835.'
       secondaryGadget:
         allOf:
         - $ref: '#/definitions/analysis.LoadoutItem'
-        description: |-
-          SecondaryGadget is the universal throwable / utility (e.g., NITRO CELL, FRAG GRENADE).
-          Read from auxHash slot 0xAFB455D8 (slotSecondaryGadget).
+        description: 'SecondaryGadget is the universal throwable / utility (e.g.,
+          NITRO CELL, FRAG GRENADE).
+
+          Read from auxHash slot 0xAFB455D8 (slotSecondaryGadget).'
       secondaryWeapon:
         $ref: '#/definitions/analysis.LoadoutItem'
     type: object
@@ -479,7 +539,10 @@ definitions:
       isAttacker:
         type: boolean
       killedAtSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       operator:
         type: string
       playerIndex:
@@ -559,10 +622,13 @@ definitions:
         description: '"standing", "crouching", "prone"'
         type: string
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       x:
         type: number
-      "y":
+      y:
         type: number
       yawDeg:
         type: number
@@ -576,12 +642,15 @@ definitions:
       playerIndex:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       username:
         type: string
       x:
         type: number
-      "y":
+      y:
         type: number
       z:
         type: number
@@ -593,7 +662,10 @@ definitions:
       playerIndex:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.RoundAnalysis:
     properties:
@@ -747,6 +819,8 @@ definitions:
         items:
           $ref: '#/definitions/analysis.TimerTick'
         type: array
+      timing:
+        $ref: '#/definitions/analysis.TimingQuality'
       trades:
         description: 'Trade kills: kill within trade-window of teammate''s death'
         items:
@@ -792,7 +866,10 @@ definitions:
       prevScore:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       username:
         type: string
     type: object
@@ -805,7 +882,10 @@ definitions:
       shooterIndex:
         type: integer
       shotTimeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       victimIndex:
         type: integer
     type: object
@@ -826,10 +906,13 @@ definitions:
       seq:
         type: integer
       timeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       x:
         type: number
-      "y":
+      y:
         type: number
       yawDeg:
         type: number
@@ -839,11 +922,17 @@ definitions:
   analysis.SpectatorPeriod:
     properties:
       endSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       frameCount:
         type: integer
       startSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       targetIndex:
         type: integer
       username:
@@ -856,7 +945,7 @@ definitions:
       endSec:
         type: number
       name:
-        description: '"prep" or "action"'
+        description: '"unknown": phase identity has not been validated'
         type: string
       startSec:
         type: number
@@ -868,24 +957,43 @@ definitions:
       seconds:
         type: number
     type: object
+  analysis.TimingQuality:
+    properties:
+      durationStatus:
+        type: string
+      elapsedStatus:
+        type: string
+      reason:
+        type: string
+      source:
+        type: string
+    type: object
   analysis.TradeKill:
     properties:
       tradedForIndex:
         description: teammate who died
         type: integer
       tradedTimeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       traderIndex:
         description: player who got the trade kill
         type: integer
       traderTimeSecs:
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
       victimIndex:
         description: person the trader killed (also killed teammate)
         type: integer
       windowSecs:
-        description: time between teammate death and trade kill
+        description: Unavailable elapsed timing; JSON is null until a shared replay
+          clock is validated.
         type: number
+        x-nullable: true
     type: object
   analysis.WeaponAmmoInfo:
     properties:
@@ -1084,7 +1192,7 @@ info:
   contact: {}
   description: Analyze Rainbow Six Siege replay rounds using replay-tool.
   title: Replay Tool API
-  version: "1.0"
+  version: '1.0'
 paths:
   /replay:
     post:
@@ -1106,13 +1214,13 @@ paths:
       produces:
       - application/json
       responses:
-        "200":
+        '200':
           description: OK
           schema:
             items:
               $ref: '#/definitions/main.APIRound'
             type: array
-        "400":
+        '400':
           description: Bad Request
           schema:
             $ref: '#/definitions/main.APIError'
@@ -1139,11 +1247,11 @@ paths:
       produces:
       - application/json
       responses:
-        "200":
+        '200':
           description: OK
           schema:
             $ref: '#/definitions/main.FullOutput'
-        "400":
+        '400':
           description: Bad Request
           schema:
             $ref: '#/definitions/main.APIError'
@@ -1155,7 +1263,7 @@ paths:
       produces:
       - application/json
       responses:
-        "200":
+        '200':
           description: OK
           schema:
             additionalProperties:
@@ -1166,4 +1274,4 @@ paths:
       - health
 schemes:
 - http
-swagger: "2.0"
+swagger: '2.0'

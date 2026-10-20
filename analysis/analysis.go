@@ -17,10 +17,10 @@ func AnalyzeRound(data []byte, players []PlayerInfo) *RoundAnalysis {
 // entity-to-player mapping from the dissect library.
 func AnalyzeRoundWithMapping(data []byte, players []PlayerInfo, entityToPlayer map[uint32]int) *RoundAnalysis {
 	if len(data) < 1000 {
-		return &RoundAnalysis{RecordingPlayer: -1}
+		return &RoundAnalysis{RecordingPlayer: -1, Timing: UnavailableTiming()}
 	}
 
-	result := &RoundAnalysis{RecordingPlayer: -1}
+	result := &RoundAnalysis{RecordingPlayer: -1, Timing: UnavailableTiming()}
 
 	// Step 1: Extract timer ticks (needed for time assignment)
 	result.TimerTicks = ExtractTimerTicks(data)
@@ -77,7 +77,8 @@ func AnalyzeRoundWithMapping(data []byte, players []PlayerInfo, entityToPlayer m
 	result.Loadouts = ExtractLoadouts(data, players)
 
 	// Step 13: Shot event reconstruction
-	result.Shots = ReconstructShots(data, ammoEvents, result.Players, players)
+	// No defensible ammo-to-position clock association: retain ammo and library shots.
+	result.Shots = nil
 
 	// Step 14: Health updates (filter unattributed entries where playerIndex == -1)
 	allHealth := ExtractHealthUpdates(data, entityToPlayer, result.TimerTicks)
@@ -110,10 +111,10 @@ func AnalyzeRoundWithMapping(data []byte, players []PlayerInfo, entityToPlayer m
 // newer replay formats where binary patterns have changed.
 func AnalyzeRoundWithLibraryPositions(data []byte, players []PlayerInfo, positions []LibraryPosition, entityToPlayer map[uint32]int) *RoundAnalysis {
 	if len(data) < 1000 {
-		return &RoundAnalysis{RecordingPlayer: -1}
+		return &RoundAnalysis{RecordingPlayer: -1, Timing: UnavailableTiming()}
 	}
 
-	result := &RoundAnalysis{RecordingPlayer: -1}
+	result := &RoundAnalysis{RecordingPlayer: -1, Timing: UnavailableTiming()}
 
 	// Step 1: Extract timer ticks (needed for time assignment)
 	result.TimerTicks = ExtractTimerTicks(data)
@@ -158,7 +159,8 @@ func AnalyzeRoundWithLibraryPositions(data []byte, players []PlayerInfo, positio
 	result.Loadouts = ExtractLoadouts(data, players)
 
 	// Step 13: Shot event reconstruction
-	result.Shots = ReconstructShots(data, ammoEvents, result.Players, players)
+	// No defensible ammo-to-position clock association: retain ammo and library shots.
+	result.Shots = nil
 
 	// Step 14: Health updates (filter unattributed entries where playerIndex == -1)
 	allHealth := ExtractHealthUpdates(data, entityToPlayer, result.TimerTicks)
@@ -256,11 +258,5 @@ func isPrintableASCII(s string) bool {
 	return len(s) > 0
 }
 
-// offsetToElapsed converts a binary offset to elapsed seconds using linear interpolation.
-func offsetToElapsed(off, minOff, maxOff int64, totalDuration float32) float32 {
-	if maxOff <= minOff {
-		return 0
-	}
-	frac := float64(off-minOff) / float64(maxOff-minOff)
-	return float32(frac * float64(totalDuration))
-}
+// offsetToElapsed is retained for compatibility; byte offsets do not establish time.
+func offsetToElapsed(off, minOff, maxOff int64, totalDuration float32) float32 { return 0 }

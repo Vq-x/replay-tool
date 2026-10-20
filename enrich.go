@@ -17,12 +17,14 @@ func enrichAnalysis(output *FullOutput, reader *dissect.Reader) {
 		return
 	}
 
-	a.Hits = detectHits(a, output.Header.Players)
-	a.ShotDamages = computeShotDamages(a.Hits)
-	a.Trades = detectTrades(a, output.Header.Players)
-	a.Reinforcements = locateReinforcements(a, output.Header.Players)
-	a.SpectatorPeriods = buildSpectatorPeriods(a, output.Header.Players)
-	a.BombPlant = detectBombPlant(a, output.Header.Players)
+	if a.Timing.ElapsedStatus == "validated" {
+		a.Hits = detectHits(a, output.Header.Players)
+		a.ShotDamages = computeShotDamages(a.Hits)
+		a.Trades = detectTrades(a, output.Header.Players)
+		a.Reinforcements = locateReinforcements(a, output.Header.Players)
+		a.SpectatorPeriods = buildSpectatorPeriods(a, output.Header.Players)
+		a.BombPlant = detectBombPlant(a, output.Header.Players)
+	}
 	a.BombSite = classifyBombSite(a, output.Header.Players)
 	a.Outcome = computeRoundOutcome(a, output.Header)
 	resolveSessionWeaponIDs(a, output.Header.Players)
@@ -33,8 +35,8 @@ func enrichAnalysis(output *FullOutput, reader *dissect.Reader) {
 // ============================================================
 
 const (
-	hitWindowSecs    = 0.6 // shot-to-health-drop max latency (game tick + network jitter)
-	hitMinDamage     = 1.0 // minimum hp delta to count as a hit
+	hitWindowSecs = 0.6 // shot-to-health-drop max latency (game tick + network jitter)
+	hitMinDamage  = 1.0 // minimum hp delta to count as a hit
 )
 
 // detectHits identifies the killing/incapacitating shot for each kill+DBNO event.
@@ -55,7 +57,7 @@ func detectHits(a *analysis.RoundAnalysis, players []PlayerInfoHeader) []analysi
 
 	// Build per-shooter sorted shot list.
 	type shotEntry struct {
-		t    float32
+		t       float32
 		x, y, z float32
 	}
 	shotsByShooter := make(map[int][]shotEntry)
@@ -464,7 +466,8 @@ func classifyBombSite(a *analysis.RoundAnalysis, players []PlayerInfoHeader) *an
 	for _, p := range players {
 		if !p.IsAttack && p.Spawn != "" {
 			site := &analysis.BombSiteInfo{
-				Description: p.Spawn,
+				Description:  p.Spawn,
+				CenterStatus: "unavailable",
 			}
 			// Floor prefix: "1F", "2F", "3F", "B" (basement), "EXT"
 			for _, prefix := range []string{"3F", "2F", "1F", "B ", "EXT"} {
@@ -473,6 +476,10 @@ func classifyBombSite(a *analysis.RoundAnalysis, players []PlayerInfoHeader) *an
 					break
 				}
 			}
+			if a.Timing.ElapsedStatus != "validated" {
+				return site
+			}
+			site.CenterStatus = "estimated"
 			// Compute defender position center (mean of Z = floor reference).
 			var sx, sy, sz float64
 			var n float64
@@ -622,8 +629,8 @@ func resolveSessionWeaponIDs(a *analysis.RoundAnalysis, players []PlayerInfoHead
 	//   - maxCap: highest "Capacity" value (slot's full ammo pool)
 	//   - prevAvailable: previous "Available" reading to detect decreases
 	type slotData struct {
-		shots    int
-		maxCap   uint32
+		shots     int
+		maxCap    uint32
 		lastAvail uint32
 	}
 	perPlayer := make(map[int]map[uint32]*slotData)

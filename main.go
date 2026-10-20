@@ -19,7 +19,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"sort"
 
 	"github.com/wnc-replay/replay-tool/analysis"
 	"github.com/wnc-replay/replay-tool/dissect"
@@ -379,16 +378,6 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 			usernameToIdx[p.Username] = i
 		}
 
-		// For Y10S4+ the library skips the binary event entirely so MatchFeedback has no
-		// timing. Cross-reference with the binary scanner results (which DO have timing
-		// via tick interpolation) using toOperator as the join key.
-		binarySwapTime := make(map[string]float32)
-		for _, bsw := range output.Analysis.OperatorSwaps {
-			if bsw.ToOperator != "" && bsw.TimeSecs > 0 {
-				binarySwapTime[bsw.ToOperator] = bsw.TimeSecs
-			}
-		}
-
 		var libSwaps []analysis.OperatorSwapEvent
 		for _, mf := range reader.MatchFeedback {
 			if mf.Type != dissect.OperatorSwap {
@@ -403,37 +392,24 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 				from = header.Players[pIdx].InitialOperator
 			}
 			toName := mf.Operator.String()
-			t := float32(mf.TimeInSeconds)
-			if t == 0 {
-				if bt, ok := binarySwapTime[toName]; ok {
-					t = bt
-				}
-			}
+			rawCountdown := mf.TimeInSeconds
 			libSwaps = append(libSwaps, analysis.OperatorSwapEvent{
-				PlayerIndex:  pIdx,
-				Username:     mf.Username,
-				FromOperator: from,
-				ToOperator:   toName,
-				TimeSecs:     t,
+				PlayerIndex:      pIdx,
+				Username:         mf.Username,
+				FromOperator:     from,
+				ToOperator:       toName,
+				RawCountdownSecs: &rawCountdown,
 			})
 		}
 		output.Analysis.OperatorSwaps = libSwaps
 
-		// Build tick elapsed map once for reuse across event arrays
+		// Compatibility shim returns unavailable zero; JSON emits null for these fields.
 		tickElapsed := analysis.BuildTickElapsedMap(output.Analysis.TimerTicks, output.Analysis.RoundDuration)
 
-		// Rebuild GameEvents from library MatchFeedback. The binary-feedback derived events
-		// have all timestamps clamped near round end because their offsets sit at 62MB+
-		// (kill-feedback region) which falls past the last timer tick anchor. The library
-		// captures countdown values per event — convert via elapsed = roundDuration - countdown.
-		// Also surface event types beyond Kill/DBNO: plant/defuse/locate/operator_swap.
-		rd := float64(output.Analysis.RoundDuration)
+		// Preserve library countdown evidence without pretending it is elapsed time.
 		var gameEvents []analysis.GameEvent
 		for _, mf := range reader.MatchFeedback {
-			elapsed := rd - mf.TimeInSeconds
-			if elapsed < 0 {
-				elapsed = 0
-			}
+			rawCountdown := mf.TimeInSeconds
 			var typeStr, text string
 			hs := false
 			if mf.Headshot != nil {
@@ -485,37 +461,18 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 				continue
 			}
 			gameEvents = append(gameEvents, analysis.GameEvent{
-				Type:     typeStr,
-				TimeSecs: float32(elapsed),
-				Text:     text,
-				Headshot: hs,
+				Type:             typeStr,
+				RawCountdownSecs: &rawCountdown,
+				Text:             text,
+				Headshot:         hs,
 			})
 		}
 		gameEvents = append(gameEvents, analysis.GameEvent{
 			Type:     "round_end",
-			TimeSecs: output.Analysis.RoundDuration,
+			TimeSecs: 0,
 			Text:     "Round ended",
 		})
-		sort.Slice(gameEvents, func(i, j int) bool { return gameEvents[i].TimeSecs < gameEvents[j].TimeSecs })
 		output.Analysis.GameEvents = gameEvents
-
-		// Also fix BinaryFeedback timing using the same library data: match each binary
-		// kill/dbno event to a library MatchFeedback entry by (attacker, target) and copy
-		// the corrected timestamp.
-		feedbackByPair := make(map[string]float64, len(reader.MatchFeedback))
-		for _, mf := range reader.MatchFeedback {
-			if mf.Type != dissect.Kill && mf.Type != dissect.DBNO {
-				continue
-			}
-			feedbackByPair[mf.Username+"|"+mf.Target] = rd - mf.TimeInSeconds
-		}
-		for i := range output.Analysis.BinaryFeedback {
-			bf := &output.Analysis.BinaryFeedback[i]
-			key := bf.Attacker + "|" + bf.Target
-			if t, ok := feedbackByPair[key]; ok && t >= 0 {
-				bf.TimeSecs = t
-			}
-		}
 
 		// Score delta events — already fully parsed by the library
 		for _, su := range reader.ScoreUpdates {
@@ -561,32 +518,9 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 			})
 		}
 
-		// PlayerTrack.KilledAt — use the last frame's TimeSecs (reliable after timing fix).
-		// In Y11S1+, position BinOffsets are in a different byte range than timer ticks, so
-		// seq→BinOffset→tickElapsed returns 0. The last frame time is a better approximation.
-		killedPlayers := make(map[int]bool, len(reader.DeathTimings))
-		for _, dt := range reader.DeathTimings {
-			killedPlayers[dt.PlayerIndex] = true
-		}
-		for i := range output.Analysis.Players {
-			pt := &output.Analysis.Players[i]
-			if !killedPlayers[pt.PlayerIndex] {
-				continue
-			}
-			// Scan backward for last non-camera frame with a valid time.
-			// Camera frames appended during extraction may have unreliable offsets.
-			for j := len(pt.Frames) - 1; j >= 0; j-- {
-				f := pt.Frames[j]
-				if !f.IsCamera && f.TimeSecs > 0 {
-					pt.KilledAt = f.TimeSecs
-					break
-				}
-			}
-		}
-
 		// Camera frames from the dissect library (spectator/POV look directions).
 		// Camera frame BinOffsets may be in a different byte range than timer ticks;
-		// use tickElapsed which returns 0 for out-of-range offsets (harmless for visualization).
+		// elapsed timing remains unavailable; JSON serializes it as null.
 		for _, cf := range reader.CameraFrames {
 			output.Analysis.CameraFrames = append(output.Analysis.CameraFrames, analysis.LibraryCameraFrame{
 				PlayerIndex: cf.PlayerIndex,
@@ -601,29 +535,22 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 			})
 		}
 
-		// Library shot events — TimeInSeconds is a COUNTDOWN (seconds remaining).
-		// Convert to elapsed time: elapsed = roundDuration - countdown.
-		// The Seq→BinOffset path fails in Y11S1+ where shot Seq values exceed the
-		// position-update Seq range; TimeInSeconds is always populated correctly.
-		shotRoundDur := float64(output.Analysis.RoundDuration)
+		// Countdown is raw evidence only: phase origin/reset semantics remain unresolved.
 		for _, se := range reader.ShotEvents {
-			elapsed := shotRoundDur - se.TimeInSeconds
-			if elapsed < 0 {
-				elapsed = 0
-			}
+			rawCountdown := se.TimeInSeconds
 			output.Analysis.LibraryShots = append(output.Analysis.LibraryShots, analysis.LibraryShotEntry{
-				PlayerIndex: se.PlayerIndex,
-				X:           se.X,
-				Y:           se.Y,
-				Z:           se.Z,
-				Yaw:         se.Yaw,
-				Pitch:       se.Pitch,
-				HeadQX:      se.HeadQX,
-				HeadQY:      se.HeadQY,
-				HeadQZ:      se.HeadQZ,
-				HeadQW:      se.HeadQW,
-				TimeSecs:    elapsed,
-				Seq:         se.Seq,
+				PlayerIndex:      se.PlayerIndex,
+				X:                se.X,
+				Y:                se.Y,
+				Z:                se.Z,
+				Yaw:              se.Yaw,
+				Pitch:            se.Pitch,
+				HeadQX:           se.HeadQX,
+				HeadQY:           se.HeadQY,
+				HeadQZ:           se.HeadQZ,
+				HeadQW:           se.HeadQW,
+				RawCountdownSecs: &rawCountdown,
+				Seq:              se.Seq,
 			})
 		}
 
@@ -652,7 +579,7 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 		// Library health updates — supplement the binary scanner's results.
 		// The library's scanner finds hp=0 events (deaths/DBNOs) with correct player attribution.
 		// Their BinOffset is in the 56-61 MB region (between position stream and timer stream).
-		// Assign timing via min-max over the combined health update offset range.
+		// Preserve offsets and values without inventing elapsed timing.
 		if len(reader.HealthUpdates) > 0 {
 			for _, hu := range reader.HealthUpdates {
 				h := analysis.HealthUpdate{
@@ -664,25 +591,7 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 				analysis.FillHealthSubProps(rawData, hu.BinOffset, &h)
 				output.Analysis.HealthUpdates = append(output.Analysis.HealthUpdates, h)
 			}
-			// Re-apply min-max timing over all health updates (binary scanner + library).
-			if len(output.Analysis.HealthUpdates) > 0 {
-				minOff, maxOff := int64(output.Analysis.HealthUpdates[0].BinOffset), int64(output.Analysis.HealthUpdates[0].BinOffset)
-				for _, hu := range output.Analysis.HealthUpdates {
-					o := int64(hu.BinOffset)
-					if o < minOff {
-						minOff = o
-					}
-					if o > maxOff {
-						maxOff = o
-					}
-				}
-				if maxOff > minOff {
-					for i := range output.Analysis.HealthUpdates {
-						frac := float64(int64(output.Analysis.HealthUpdates[i].BinOffset)-minOff) / float64(maxOff-minOff)
-						output.Analysis.HealthUpdates[i].TimeSecs = float32(frac * float64(output.Analysis.RoundDuration))
-					}
-				}
-			}
+			analysis.AssignHealthTimes(output.Analysis.HealthUpdates, nil, 0)
 			// Label health state. Values cluster into three regimes (deduced from binary
 			// inspection of the 0x4171D3C3 health hash: only 0, (0,5), and >=100 appear —
 			// no values between 5 and 100). The (0,5) range is the bleeding-out DBNO HP
@@ -744,7 +653,9 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 			// Once entity types are finalised, attach each barricade to the nearest
 			// same-team player at spawn time. Must run after library reclassification
 			// because the binary scanner often labels these entities "unknown".
-			analysis.AssignBarricadeOwners(output.Analysis.Entities, output.Analysis.Players)
+			if output.Analysis.Timing.ElapsedStatus == "validated" {
+				analysis.AssignBarricadeOwners(output.Analysis.Entities, output.Analysis.Players)
+			}
 
 			// Identify specific gadget per SPAWN entity by reading the hashes at
 			// +60/+64 from the archetype. Disambiguates Mute Jammer vs Frost
@@ -809,37 +720,6 @@ func buildOutput(reader *dissect.Reader, rawData []byte, headerOnly bool) FullOu
 						break
 					}
 					prevHP = he.HP
-				}
-			}
-			// Assign timing using the player health update offset range as a reference frame.
-			// In Y11S1 the health stream sits below the first timer tick anchor (tickElapsed → 0),
-			// and a single destruction event has no min-max range of its own. Player health
-			// updates (already populated by min-max above) span the full round and share the
-			// same byte region as entity health events.
-			if len(libDestructions) > 0 && len(output.Analysis.HealthUpdates) >= 2 {
-				huMin, huMax := int64(output.Analysis.HealthUpdates[0].BinOffset), int64(output.Analysis.HealthUpdates[0].BinOffset)
-				for _, hu := range output.Analysis.HealthUpdates {
-					o := int64(hu.BinOffset)
-					if o < huMin {
-						huMin = o
-					}
-					if o > huMax {
-						huMax = o
-					}
-				}
-				rd := float64(output.Analysis.RoundDuration)
-				if huMax > huMin {
-					for i := range libDestructions {
-						o := libDestructions[i].BinOffset
-						if o < huMin {
-							o = huMin
-						}
-						if o > huMax {
-							o = huMax
-						}
-						frac := float64(o-huMin) / float64(huMax-huMin)
-						libDestructions[i].TimeSecs = float32(frac * rd)
-					}
 				}
 			}
 			output.Analysis.DestructionEvents = libDestructions

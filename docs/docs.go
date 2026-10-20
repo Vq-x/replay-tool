@@ -141,76 +141,78 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "extraEnumA": {
-                    "description": "hash 0xEDB81094 — observed 0..4",
+                    "description": "hash 0xEDB81094 \u2014 observed 0..4",
                     "type": "integer"
                 },
                 "extraEnumB": {
-                    "description": "hash 0x694D0B82 — observed 0..3",
+                    "description": "hash 0x694D0B82 \u2014 observed 0..3",
                     "type": "integer"
                 },
                 "extraEnumC": {
-                    "description": "hash 0xC470472F — observed 2..5",
+                    "description": "hash 0xC470472F \u2014 observed 2..5",
                     "type": "integer"
                 },
                 "headshot": {
                     "type": "boolean"
                 },
                 "headshotByte": {
-                    "description": "hash 0x4EA45BC3 — corroborating HS flag",
+                    "description": "hash 0x4EA45BC3 \u2014 corroborating HS flag",
                     "type": "integer"
                 },
                 "hitZone": {
-                    "description": "hash 0xA5F688E7 — body-part hit bucket (0/1/2/3/4)",
+                    "description": "hash 0xA5F688E7 \u2014 body-part hit bucket (0/1/2/3/4)",
                     "type": "integer"
                 },
                 "killDamage": {
-                    "description": "hash 0xC9527BDD — damage of killing bullet / max-health (0..1)",
+                    "description": "hash 0xC9527BDD \u2014 damage of killing bullet / max-health (0..1)",
                     "type": "number"
                 },
                 "killEnum1": {
-                    "description": "hash 0x5BC4BC84 — Y11S1+ ONLY value 2 appears (39% of Y11 kills); pre-Y11 always 1. Likely a Y11-introduced kill-metadata flag",
+                    "description": "hash 0x5BC4BC84 \u2014 Y11S1+ ONLY value 2 appears (39% of Y11 kills); pre-Y11 always 1. Likely a Y11-introduced kill-metadata flag",
                     "type": "integer"
                 },
                 "killEnum2": {
-                    "description": "hash 0x37BF3E90 — always 1 (event-type marker)",
+                    "description": "hash 0x37BF3E90 \u2014 always 1 (event-type marker)",
                     "type": "integer"
                 },
                 "killEnum3": {
-                    "description": "hash 0xD13DA88D — DECODED: AttackerTeam+1",
+                    "description": "hash 0xD13DA88D \u2014 DECODED: AttackerTeam+1",
                     "type": "integer"
                 },
                 "killEnum4": {
-                    "description": "hash 0x3187B853 — DECODED: VictimTeam+1",
+                    "description": "hash 0x3187B853 \u2014 DECODED: VictimTeam+1",
                     "type": "integer"
                 },
                 "killEnum5": {
-                    "description": "hash 0x0B64ADA5 — always 0 across 402 kills (reserved)",
+                    "description": "hash 0x0B64ADA5 \u2014 always 0 across 402 kills (reserved)",
                     "type": "integer"
                 },
                 "killFlag1": {
-                    "description": "hash 0x8F0292B5 — always 0 across 402 kills (reserved)",
+                    "description": "hash 0x8F0292B5 \u2014 always 0 across 402 kills (reserved)",
                     "type": "integer"
                 },
                 "killRange": {
-                    "description": "hash 0xFB9DBF08 — weapon-dependent range / falloff factor (0..1)",
+                    "description": "hash 0xFB9DBF08 \u2014 weapon-dependent range / falloff factor (0..1)",
                     "type": "number"
                 },
                 "offset": {
                     "type": "integer"
                 },
                 "roundTimeMs": {
-                    "description": "PR #5 — 4 new kill TLVs decoded from the sub-stream:",
+                    "description": "PR #5 \u2014 4 new kill TLVs decoded from the sub-stream:",
                     "type": "integer"
                 },
                 "substreamFlag": {
-                    "description": "PR #4 — TLVs merged from duplicate sub-stream kill records:",
+                    "description": "PR #4 \u2014 TLVs merged from duplicate sub-stream kill records:",
                     "type": "integer"
                 },
                 "target": {
                     "type": "string"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "type": {
                     "description": "\"kill\", \"death\", \"dbno\"",
@@ -221,11 +223,11 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "weaponEntRef64": {
-                    "description": "Extended TLV properties from kill/DBNO records (Y9S2+, scanned in 256-byte window).\nSemantics verified across 402 kills from 85 replays spanning Y9S1 → Y11S1_Alpha03.",
+                    "description": "Extended TLV properties from kill/DBNO records (Y9S2+, scanned in 256-byte window).\nSemantics verified across 402 kills from 85 replays spanning Y9S1 \u2192 Y11S1_Alpha03.",
                     "type": "integer"
                 },
                 "weaponId": {
-                    "description": "hash 0x65DD6CF8 — session-variable ID of killing weapon",
+                    "description": "hash 0x65DD6CF8 \u2014 session-variable ID of killing weapon",
                     "type": "integer"
                 }
             }
@@ -237,7 +239,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "username": {
                     "type": "string"
@@ -256,6 +260,9 @@ const docTemplate = `{
         "analysis.BombSiteInfo": {
             "type": "object",
             "properties": {
+                "centerStatus": {
+                    "type": "string"
+                },
                 "centerX": {
                     "type": "number"
                 },
@@ -319,7 +326,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -339,7 +348,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -371,14 +382,14 @@ const docTemplate = `{
                     }
                 },
                 "ownerDistance": {
-                    "description": "distance (m) from owner at spawn — confidence indicator",
+                    "description": "distance (m) from owner at spawn \u2014 confidence indicator",
                     "type": "number"
                 },
                 "ownerLabel": {
                     "type": "string"
                 },
                 "ownerPlayerIndex": {
-                    "description": "inferred owner for barricades / gadgets (nil if unknown — distinguishes \"no owner\" from playerIndex 0)",
+                    "description": "inferred owner for barricades / gadgets (nil if unknown \u2014 distinguishes \"no owner\" from playerIndex 0)",
                     "type": "integer"
                 },
                 "projectileType": {
@@ -392,7 +403,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "spawnHashA": {
-                    "description": "raw hashA at +60 from SPAWN archetype (PR #7) — useful for downstream classification when SpawnGadgetName isn't resolved",
+                    "description": "raw hashA at +60 from SPAWN archetype (PR #7) \u2014 useful for downstream classification when SpawnGadgetName isn't resolved",
                     "type": "integer"
                 },
                 "teamIndex": {
@@ -420,7 +431,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "toWeaponId": {
                     "type": "integer"
@@ -451,7 +464,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "type": {
                     "type": "string"
@@ -464,11 +479,16 @@ const docTemplate = `{
                 "headshot": {
                     "type": "boolean"
                 },
+                "rawCountdownSecs": {
+                    "type": "number"
+                },
                 "text": {
                     "type": "string"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "type": {
                     "description": "\"kill\", \"death\", \"dbno\", \"action_start\", \"round_end\"",
@@ -489,7 +509,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -515,7 +537,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "hitCounter": {
-                    "description": "hash 0xF634093A — running damage taken",
+                    "description": "hash 0xF634093A \u2014 running damage taken",
                     "type": "number"
                 },
                 "hitType": {
@@ -530,11 +552,13 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "state": {
-                    "description": "\"alive\" (\u003e=5), \"dbno\" (0\u003chp\u003c5, bleeding-out fraction), \"dead\" (=0)",
+                    "description": "\"alive\" (>=5), \"dbno\" (0<hp<5, bleeding-out fraction), \"dead\" (=0)",
                     "type": "string"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -550,7 +574,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "hitTimeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "hpAfter": {
                     "description": "target HP after this hit",
@@ -568,7 +594,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "shotTimeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "shotX": {
                     "type": "number"
@@ -608,7 +636,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -637,7 +667,9 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "yawDeg": {
                     "type": "number"
@@ -651,7 +683,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "type": {
                     "type": "string"
@@ -679,11 +713,16 @@ const docTemplate = `{
                 "playerIndex": {
                     "type": "integer"
                 },
+                "rawCountdownSecs": {
+                    "type": "number"
+                },
                 "seq": {
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "x": {
                     "type": "number"
@@ -745,8 +784,13 @@ const docTemplate = `{
                 "playerIndex": {
                     "type": "integer"
                 },
-                "timeSecs": {
+                "rawCountdownSecs": {
                     "type": "number"
+                },
+                "timeSecs": {
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "toOperator": {
                     "type": "string"
@@ -816,7 +860,9 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "killedAtSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "operator": {
                     "type": "string"
@@ -884,7 +930,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "headAimYaw": {
-                    "description": "World-space head aim (body_quat × head_bone_quat)",
+                    "description": "World-space head aim (body_quat \u00d7 head_bone_quat)",
                     "type": "number"
                 },
                 "hoX": {
@@ -935,7 +981,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "x": {
                     "type": "number"
@@ -961,7 +1009,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "username": {
                     "type": "string"
@@ -987,7 +1037,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },
@@ -1207,6 +1259,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/analysis.TimerTick"
                     }
                 },
+                "timing": {
+                    "$ref": "#/definitions/analysis.TimingQuality"
+                },
                 "trades": {
                     "description": "Trade kills: kill within trade-window of teammate's death",
                     "type": "array",
@@ -1271,7 +1326,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "username": {
                     "type": "string"
@@ -1291,7 +1348,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "shotTimeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "victimIndex": {
                     "type": "integer"
@@ -1323,7 +1382,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "timeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "x": {
                     "type": "number"
@@ -1343,13 +1404,17 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "endSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "frameCount": {
                     "type": "integer"
                 },
                 "startSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "targetIndex": {
                     "type": "integer"
@@ -1369,7 +1434,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "name": {
-                    "description": "\"prep\" or \"action\"",
+                    "description": "\"unknown\": phase identity has not been validated",
                     "type": "string"
                 },
                 "startSec": {
@@ -1388,6 +1453,23 @@ const docTemplate = `{
                 }
             }
         },
+        "analysis.TimingQuality": {
+            "type": "object",
+            "properties": {
+                "durationStatus": {
+                    "type": "string"
+                },
+                "elapsedStatus": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                }
+            }
+        },
         "analysis.TradeKill": {
             "type": "object",
             "properties": {
@@ -1396,22 +1478,27 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "tradedTimeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "traderIndex": {
                     "description": "player who got the trade kill",
                     "type": "integer"
                 },
                 "traderTimeSecs": {
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 },
                 "victimIndex": {
                     "description": "person the trader killed (also killed teammate)",
                     "type": "integer"
                 },
                 "windowSecs": {
-                    "description": "time between teammate death and trade kill",
-                    "type": "number"
+                    "description": "Unavailable elapsed timing; JSON is null until a shared replay clock is validated.",
+                    "type": "number",
+                    "x-nullable": true
                 }
             }
         },

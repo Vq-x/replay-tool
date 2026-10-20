@@ -5,6 +5,7 @@ package analysis
 
 // RoundAnalysis is the top-level output for a fully analyzed round.
 type RoundAnalysis struct {
+	Timing TimingQuality `json:"timing"`
 	// Player entities with full position/rotation history
 	Players []PlayerTrack `json:"players"`
 	// Non-player tracked entities (drones, cameras, gadgets, projectiles, barricades)
@@ -76,68 +77,78 @@ type RoundAnalysis struct {
 
 // HitEvent links a shot to the target health change it likely caused.
 type HitEvent struct {
-	ShooterIndex int     `json:"shooterIndex"`
-	VictimIndex  int     `json:"victimIndex"`
-	ShotTimeSecs float32 `json:"shotTimeSecs"`
-	HitTimeSecs  float32 `json:"hitTimeSecs"`
-	Damage       float32 `json:"damage,omitempty"`   // damage from health drop, if available
-	HpAfter      float32 `json:"hpAfter,omitempty"`  // target HP after this hit
-	IsKill       bool    `json:"isKill,omitempty"`   // hit dropped HP to 0
-	IsDBNO       bool    `json:"isDBNO,omitempty"`   // hit dropped HP into DBNO range
-	Headshot     bool    `json:"headshot,omitempty"` // matched a headshot kill
-	ShotX        float32 `json:"shotX"`
-	ShotY        float32 `json:"shotY"`
-	ShotZ        float32 `json:"shotZ"`
+	ShooterIndex int `json:"shooterIndex"`
+	VictimIndex  int `json:"victimIndex"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	ShotTimeSecs float32 `json:"shotTimeSecs" extensions:"x-nullable"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	HitTimeSecs float32 `json:"hitTimeSecs" extensions:"x-nullable"`
+	Damage      float32 `json:"damage,omitempty"`   // damage from health drop, if available
+	HpAfter     float32 `json:"hpAfter,omitempty"`  // target HP after this hit
+	IsKill      bool    `json:"isKill,omitempty"`   // hit dropped HP to 0
+	IsDBNO      bool    `json:"isDBNO,omitempty"`   // hit dropped HP into DBNO range
+	Headshot    bool    `json:"headshot,omitempty"` // matched a headshot kill
+	ShotX       float32 `json:"shotX"`
+	ShotY       float32 `json:"shotY"`
+	ShotZ       float32 `json:"shotZ"`
 }
 
 // TradeKill is a kill that happened within a short window of the killer's teammate dying.
 type TradeKill struct {
-	TraderIndex    int     `json:"traderIndex"`    // player who got the trade kill
-	TradedForIndex int     `json:"tradedForIndex"` // teammate who died
-	VictimIndex    int     `json:"victimIndex"`    // person the trader killed (also killed teammate)
-	TraderTimeSecs float32 `json:"traderTimeSecs"`
-	TradedTimeSecs float32 `json:"tradedTimeSecs"`
-	WindowSecs     float32 `json:"windowSecs"` // time between teammate death and trade kill
+	TraderIndex    int `json:"traderIndex"`    // player who got the trade kill
+	TradedForIndex int `json:"tradedForIndex"` // teammate who died
+	VictimIndex    int `json:"victimIndex"`    // person the trader killed (also killed teammate)
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TraderTimeSecs float32 `json:"traderTimeSecs" extensions:"x-nullable"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TradedTimeSecs float32 `json:"tradedTimeSecs" extensions:"x-nullable"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	WindowSecs float32 `json:"windowSecs" extensions:"x-nullable"` // time between teammate death and trade kill
 }
 
 // ReinforceEvent is a wall reinforcement deploy with the deployer's position.
 type ReinforceEvent struct {
-	PlayerIndex int     `json:"playerIndex"`
-	Username    string  `json:"username,omitempty"`
-	TimeSecs    float32 `json:"timeSecs"`
-	X           float32 `json:"x"`
-	Y           float32 `json:"y"`
-	Z           float32 `json:"z"`
-	BinOffset   int     `json:"binOffset,omitempty"`
+	PlayerIndex int    `json:"playerIndex"`
+	Username    string `json:"username,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs" extensions:"x-nullable"`
+	X         float32 `json:"x"`
+	Y         float32 `json:"y"`
+	Z         float32 `json:"z"`
+	BinOffset int     `json:"binOffset,omitempty"`
 }
 
 // SpectatorPeriod is a contiguous window during which the recording player's POV
 // was on a particular target player.
 type SpectatorPeriod struct {
-	TargetIndex int     `json:"targetIndex"`
-	Username    string  `json:"username,omitempty"`
-	StartSecs   float32 `json:"startSecs"`
-	EndSecs     float32 `json:"endSecs"`
-	FrameCount  int     `json:"frameCount"`
+	TargetIndex int    `json:"targetIndex"`
+	Username    string `json:"username,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	StartSecs float32 `json:"startSecs" extensions:"x-nullable"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	EndSecs    float32 `json:"endSecs" extensions:"x-nullable"`
+	FrameCount int     `json:"frameCount"`
 }
 
 // BombPlantInfo records the position where the defuser was planted.
 type BombPlantInfo struct {
-	PlanterIndex int     `json:"planterIndex"`
-	Username     string  `json:"username,omitempty"`
-	TimeSecs     float32 `json:"timeSecs"`
-	X            float32 `json:"x"`
-	Y            float32 `json:"y"`
-	Z            float32 `json:"z"`
+	PlanterIndex int    `json:"planterIndex"`
+	Username     string `json:"username,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32 `json:"timeSecs" extensions:"x-nullable"`
+	X        float32 `json:"x"`
+	Y        float32 `json:"y"`
+	Z        float32 `json:"z"`
 }
 
 // BombSiteInfo classifies which bombsite the round was played on.
 type BombSiteInfo struct {
-	Floor       string  `json:"floor,omitempty"`       // "1F", "2F", "B", etc. (from spawn metadata)
-	Description string  `json:"description,omitempty"` // human-readable site label
-	CenterX     float32 `json:"centerX,omitempty"`
-	CenterY     float32 `json:"centerY,omitempty"`
-	CenterZ     float32 `json:"centerZ,omitempty"`
+	CenterStatus string  `json:"centerStatus"`
+	Floor        string  `json:"floor,omitempty"`       // "1F", "2F", "B", etc. (from spawn metadata)
+	Description  string  `json:"description,omitempty"` // human-readable site label
+	CenterX      float32 `json:"centerX,omitempty"`
+	CenterY      float32 `json:"centerY,omitempty"`
+	CenterZ      float32 `json:"centerZ,omitempty"`
 }
 
 // RoundOutcome describes how the round ended.
@@ -153,9 +164,10 @@ type RoundOutcome struct {
 
 // ShotDamage is a per-shot damage estimate when a shot correlates with a health drop.
 type ShotDamage struct {
-	ShooterIndex int     `json:"shooterIndex"`
-	VictimIndex  int     `json:"victimIndex"`
-	ShotTimeSecs float32 `json:"shotTimeSecs"`
+	ShooterIndex int `json:"shooterIndex"`
+	VictimIndex  int `json:"victimIndex"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	ShotTimeSecs float32 `json:"shotTimeSecs" extensions:"x-nullable"`
 	Damage       float32 `json:"damage"`
 	IsKill       bool    `json:"isKill,omitempty"`
 }
@@ -175,7 +187,8 @@ type PosFrame struct {
 	Qw       float32 `json:"qw"`
 	YawDeg   float32 `json:"yawDeg"`
 	PitchDeg float32 `json:"pitchDeg"`
-	TimeSecs float32 `json:"timeSecs,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
 	IsCamera bool    `json:"isCamera,omitempty"`
 	Stance   string  `json:"stance,omitempty"` // "standing", "crouching", "prone"
 	// Bone data (head)
@@ -201,14 +214,15 @@ type PosFrame struct {
 
 // PlayerTrack is a player entity's full position history with metadata.
 type PlayerTrack struct {
-	EntityID    uint32     `json:"entityId"`
-	PlayerIndex int        `json:"playerIndex"`
-	Username    string     `json:"username"`
-	Operator    string     `json:"operator"`
-	TeamIndex   int        `json:"teamIndex"`
-	IsAttacker  bool       `json:"isAttacker"`
-	KilledAt    float32    `json:"killedAtSecs,omitempty"`
-	Frames      []PosFrame `json:"frames"`
+	EntityID    uint32 `json:"entityId"`
+	PlayerIndex int    `json:"playerIndex"`
+	Username    string `json:"username"`
+	Operator    string `json:"operator"`
+	TeamIndex   int    `json:"teamIndex"`
+	IsAttacker  bool   `json:"isAttacker"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	KilledAt float32    `json:"killedAtSecs,omitempty" extensions:"x-nullable"`
+	Frames   []PosFrame `json:"frames"`
 }
 
 // EntityTrack is a non-player entity's position history with classification.
@@ -234,10 +248,11 @@ type EntityTrack struct {
 
 // AmmoEvent is a single ammo state update from the binary.
 type AmmoEvent struct {
-	Offset    int64       `json:"offset"`
-	WeaponEID uint32      `json:"weaponEid"`
-	TimeSecs  float32     `json:"timeSecs,omitempty"`
-	Fields    []AmmoField `json:"fields"`
+	Offset    int64  `json:"offset"`
+	WeaponEID uint32 `json:"weaponEid"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32     `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	Fields   []AmmoField `json:"fields"`
 }
 
 // AmmoField is one TLV field within an ammo event.
@@ -325,8 +340,9 @@ type ShotEvent struct {
 	HeadQY      float32 `json:"hqY,omitempty"`
 	HeadQZ      float32 `json:"hqZ,omitempty"`
 	HeadQW      float32 `json:"hqW,omitempty"`
-	TimeSecs    float64 `json:"timeSecs"`
-	Seq         int     `json:"seq"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float64 `json:"timeSecs" extensions:"x-nullable"`
+	Seq      int     `json:"seq"`
 }
 
 // ---------- Health ----------
@@ -338,8 +354,9 @@ type HealthUpdate struct {
 	State       string  `json:"state,omitempty"`     // "alive" (>=5), "dbno" (0<hp<5, bleeding-out fraction), "dead" (=0)
 	HitType     string  `json:"hitType,omitempty"`   // decoded from damageRate: "bullet" (0.133), "dot" (0.067), "" otherwise
 	EntityRef   uint32  `json:"entityRef,omitempty"` // non-zero for non-player entity health events
-	TimeSecs    float32 `json:"timeSecs,omitempty"`
-	BinOffset   int     `json:"binOffset"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int     `json:"binOffset"`
 	// Co-located health sub-properties (extracted from 256-byte window around the hp hash):
 	MaxHealth  float32 `json:"maxHealth,omitempty"`  // hash 0xC2D846F8
 	DamageRate float32 `json:"damageRate,omitempty"` // hash 0x475BB68B
@@ -349,9 +366,10 @@ type HealthUpdate struct {
 
 // HealthEvent is a health change for any entity (player, drone, gadget).
 type HealthEvent struct {
-	Offset   int64   `json:"offset"`
-	HP       int     `json:"hp"`
-	TimeSecs float32 `json:"timeSecs,omitempty"`
+	Offset int64 `json:"offset"`
+	HP     int   `json:"hp"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
 	EntityID uint32  `json:"entityId,omitempty"`
 }
 
@@ -363,9 +381,9 @@ type TimerTick struct {
 	Seconds float32 `json:"seconds"`
 }
 
-// TimerPhase is a detected round phase (prep or action).
+// TimerPhase is a heuristic countdown span, not a validated gameplay phase.
 type TimerPhase struct {
-	Name     string  `json:"name"` // "prep" or "action"
+	Name     string  `json:"name"` // "unknown": phase identity has not been validated
 	StartSec float32 `json:"startSec"`
 	EndSec   float32 `json:"endSec"`
 	Duration float32 `json:"duration"`
@@ -375,12 +393,13 @@ type TimerPhase struct {
 
 // BinaryMatchEvent is a kill/death/DBNO parsed from binary.
 type BinaryMatchEvent struct {
-	Offset   int64   `json:"offset"`
-	Type     string  `json:"type"` // "kill", "death", "dbno"
-	Attacker string  `json:"attacker"`
-	Target   string  `json:"target"`
-	Headshot bool    `json:"headshot"`
-	TimeSecs float64 `json:"timeSecs,omitempty"`
+	Offset   int64  `json:"offset"`
+	Type     string `json:"type"` // "kill", "death", "dbno"
+	Attacker string `json:"attacker"`
+	Target   string `json:"target"`
+	Headshot bool   `json:"headshot"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float64 `json:"timeSecs,omitempty" extensions:"x-nullable"`
 	// Extended TLV properties from kill/DBNO records (Y9S2+, scanned in 256-byte window).
 	// Semantics verified across 402 kills from 85 replays spanning Y9S1 → Y11S1_Alpha03.
 	WeaponEntRef64 uint64 `json:"weaponEntRef64,omitempty"` // hash 0x790009E3 — RESERVED sentinel: always 0xFFFFFFFFFFFFFFFF when present (Y9S2+); absent in Y9S1
@@ -416,60 +435,67 @@ type LibraryCameraFrame struct {
 	Qw          float32 `json:"qw"`
 	YawDeg      float32 `json:"yawDeg"`
 	PitchDeg    float32 `json:"pitchDeg"`
-	TimeSecs    float32 `json:"timeSecs,omitempty"`
-	BinOffset   int     `json:"binOffset"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int     `json:"binOffset"`
 }
 
 // LibraryShotEntry is a shot event reconstructed by the dissect library.
 type LibraryShotEntry struct {
-	PlayerIndex int     `json:"playerIndex"`
-	X           float32 `json:"x"`
-	Y           float32 `json:"y"`
-	Z           float32 `json:"z"`
-	Yaw         float32 `json:"yaw"`
-	Pitch       float32 `json:"pitch"`
-	HeadQX      float32 `json:"hqX,omitempty"`
-	HeadQY      float32 `json:"hqY,omitempty"`
-	HeadQZ      float32 `json:"hqZ,omitempty"`
-	HeadQW      float32 `json:"hqW,omitempty"`
-	TimeSecs    float64 `json:"timeSecs"`
-	Seq         int     `json:"seq"`
+	RawCountdownSecs *float64 `json:"rawCountdownSecs,omitempty"`
+	PlayerIndex      int      `json:"playerIndex"`
+	X                float32  `json:"x"`
+	Y                float32  `json:"y"`
+	Z                float32  `json:"z"`
+	Yaw              float32  `json:"yaw"`
+	Pitch            float32  `json:"pitch"`
+	HeadQX           float32  `json:"hqX,omitempty"`
+	HeadQY           float32  `json:"hqY,omitempty"`
+	HeadQZ           float32  `json:"hqZ,omitempty"`
+	HeadQW           float32  `json:"hqW,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float64 `json:"timeSecs" extensions:"x-nullable"`
+	Seq      int     `json:"seq"`
 }
 
 // LibraryAmmoUpdate is a raw ammo state update from the dissect library.
 type LibraryAmmoUpdate struct {
-	PlayerIndex int     `json:"playerIndex"`
-	Available   uint32  `json:"available"`
-	Capacity    uint32  `json:"capacity"`
-	Hash1       uint32  `json:"hash1,omitempty"` // property hash (0x29C80A40 = "available", 0x3E6D5B6D = throwable count)
-	Hash2       uint32  `json:"hash2,omitempty"` // slot identifier (see slotTypeFromHash2)
-	TimeSecs    float32 `json:"timeSecs,omitempty"`
-	BinOffset   int     `json:"binOffset"`
+	PlayerIndex int    `json:"playerIndex"`
+	Available   uint32 `json:"available"`
+	Capacity    uint32 `json:"capacity"`
+	Hash1       uint32 `json:"hash1,omitempty"` // property hash (0x29C80A40 = "available", 0x3E6D5B6D = throwable count)
+	Hash2       uint32 `json:"hash2,omitempty"` // slot identifier (see slotTypeFromHash2)
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int     `json:"binOffset"`
 }
 
 // LibraryGameAction is a game action event from the dissect library.
 type LibraryGameAction struct {
-	Type      string  `json:"type"`
-	TimeSecs  float32 `json:"timeSecs,omitempty"`
+	Type string `json:"type"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
 	BinOffset int     `json:"binOffset"`
 }
 
 // GameAction is a detected game action (reinforce, gadget deploy).
 type GameAction struct {
-	Type     string  `json:"type"`
-	TimeSecs float64 `json:"timeSecs"`
+	Type string `json:"type"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float64 `json:"timeSecs" extensions:"x-nullable"`
 	Offset   int     `json:"offset"`
 }
 
 // ScoreUpdateEvent is a single score delta event for a player.
 type ScoreUpdateEvent struct {
-	PlayerIndex int     `json:"playerIndex"`
-	Username    string  `json:"username"`
-	PrevScore   int     `json:"prevScore"`
-	NewScore    int     `json:"newScore"`
-	Delta       int     `json:"delta"`
-	TimeSecs    float32 `json:"timeSecs,omitempty"`
-	BinOffset   int     `json:"binOffset"`
+	PlayerIndex int    `json:"playerIndex"`
+	Username    string `json:"username"`
+	PrevScore   int    `json:"prevScore"`
+	NewScore    int    `json:"newScore"`
+	Delta       int    `json:"delta"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int     `json:"binOffset"`
 }
 
 // DeathTimingEntry records the last significant movement position for a player
@@ -485,56 +511,64 @@ type DeathTimingEntry struct {
 
 // DroneEventEntry is a drone connect/disconnect lifecycle event.
 type DroneEventEntry struct {
-	PlayerRef uint32  `json:"playerRef"`
-	DroneRef  uint32  `json:"droneRef"`
-	Seq       int     `json:"seq"`
-	Connect   bool    `json:"connect"`
-	TimeSecs  float32 `json:"timeSecs,omitempty"`
+	PlayerRef uint32 `json:"playerRef"`
+	DroneRef  uint32 `json:"droneRef"`
+	Seq       int    `json:"seq"`
+	Connect   bool   `json:"connect"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
 }
 
 // OperatorSwapEvent is a detected mid-round attacker operator change.
 type OperatorSwapEvent struct {
-	PlayerIndex  int     `json:"playerIndex"`
-	Username     string  `json:"username,omitempty"`
-	FromOperator string  `json:"fromOperator,omitempty"`
-	ToOperator   string  `json:"toOperator"`
-	Offset       int64   `json:"offset,omitempty"`
-	TimeSecs     float32 `json:"timeSecs,omitempty"`
+	RawCountdownSecs *float64 `json:"rawCountdownSecs,omitempty"`
+	PlayerIndex      int      `json:"playerIndex"`
+	Username         string   `json:"username,omitempty"`
+	FromOperator     string   `json:"fromOperator,omitempty"`
+	ToOperator       string   `json:"toOperator"`
+	Offset           int64    `json:"offset,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
 }
 
 // GameEvent is a timed event for visualization (kill feed, phase changes).
 type GameEvent struct {
-	Type     string  `json:"type"` // "kill", "death", "dbno", "action_start", "round_end"
-	TimeSecs float32 `json:"timeSecs"`
+	RawCountdownSecs *float64 `json:"rawCountdownSecs,omitempty"`
+	Type             string   `json:"type"` // "kill", "death", "dbno", "action_start", "round_end"
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs float32 `json:"timeSecs" extensions:"x-nullable"`
 	Text     string  `json:"text"`
 	Headshot bool    `json:"headshot,omitempty"`
 }
 
 // DestructionEvent is emitted when a non-player entity's health reaches zero.
 type DestructionEvent struct {
-	EntityID   uint32  `json:"entityId"`
-	EntityHex  string  `json:"entityHex,omitempty"`
-	EntityType string  `json:"entityType"` // "drone", "barricade", "gadget", "projectile", "unknown"
-	GadgetType string  `json:"gadgetType,omitempty"`
-	TimeSecs   float32 `json:"timeSecs,omitempty"`
-	BinOffset  int64   `json:"binOffset"`
+	EntityID   uint32 `json:"entityId"`
+	EntityHex  string `json:"entityHex,omitempty"`
+	EntityType string `json:"entityType"` // "drone", "barricade", "gadget", "projectile", "unknown"
+	GadgetType string `json:"gadgetType,omitempty"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int64   `json:"binOffset"`
 }
 
 // ReviveEvent is emitted when a downed player is revived (HP rises from near-zero).
 type ReviveEvent struct {
-	PlayerIndex int     `json:"playerIndex"`
-	TimeSecs    float32 `json:"timeSecs,omitempty"`
-	BinOffset   int     `json:"binOffset"`
+	PlayerIndex int `json:"playerIndex"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int     `json:"binOffset"`
 }
 
 // EquipmentSwitchEvent is emitted when a player changes their active weapon.
 type EquipmentSwitchEvent struct {
-	PlayerIndex  int     `json:"playerIndex"`
-	FromWeaponID uint32  `json:"fromWeaponId,omitempty"`
-	ToWeaponID   uint32  `json:"toWeaponId,omitempty"`
-	IsPrimaryNow bool    `json:"isPrimaryNow"`
-	TimeSecs     float32 `json:"timeSecs,omitempty"`
-	BinOffset    int64   `json:"binOffset"`
+	PlayerIndex  int    `json:"playerIndex"`
+	FromWeaponID uint32 `json:"fromWeaponId,omitempty"`
+	ToWeaponID   uint32 `json:"toWeaponId,omitempty"`
+	IsPrimaryNow bool   `json:"isPrimaryNow"`
+	// Unavailable elapsed timing; JSON is null until a shared replay clock is validated.
+	TimeSecs  float32 `json:"timeSecs,omitempty" extensions:"x-nullable"`
+	BinOffset int64   `json:"binOffset"`
 }
 
 // LibraryPosition represents a position update from the dissect library.

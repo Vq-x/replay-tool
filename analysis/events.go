@@ -301,43 +301,8 @@ func ExtractBinaryFeedback(data []byte, ticks []TimerTick, totalDuration float32
 	return events
 }
 
-// tickOffsetToElapsed converts a binary offset to elapsed seconds by interpolating
-// within the range spanned by timer ticks, which is more accurate than using the
-// full data length as the denominator.
-func tickOffsetToElapsed(offset int64, ticks []TimerTick, totalDuration float32) float64 {
-	if len(ticks) < 2 || totalDuration <= 0 {
-		return 0
-	}
-	first := ticks[0].Offset
-	last := ticks[len(ticks)-1].Offset
-	if last <= first {
-		return 0
-	}
-	// Binary search for the first tick at or after offset
-	lo, hi := 0, len(ticks)-1
-	for lo < hi {
-		mid := (lo + hi) / 2
-		if ticks[mid].Offset < offset {
-			lo = mid + 1
-		} else {
-			hi = mid
-		}
-	}
-	// Clamp to tick range
-	if offset <= first {
-		return 0
-	}
-	if offset >= last {
-		return float64(totalDuration)
-	}
-	// Interpolate between surrounding ticks
-	t0 := ticks[lo-1]
-	t1 := ticks[lo]
-	segFrac := float64(offset-t0.Offset) / float64(t1.Offset-t0.Offset)
-	seg0 := float64(t0.Offset-first) / float64(last-first) * float64(totalDuration)
-	seg1 := float64(t1.Offset-first) / float64(last-first) * float64(totalDuration)
-	return seg0 + segFrac*(seg1-seg0)
-}
+// tickOffsetToElapsed cannot infer a clock from binary storage offsets.
+func tickOffsetToElapsed(offset int64, ticks []TimerTick, totalDuration float32) float64 { return 0 }
 
 // ExtractGameActions scans for reinforce and gadget deploy binary patterns.
 // Only scans within the region anchored by timer ticks (avoids header/footer noise).
@@ -378,29 +343,7 @@ func ExtractGameActions(data []byte, ticks []TimerTick) []GameAction {
 
 		timeSecs := tickOffsetToElapsed(int64(i), ticks, totalDuration)
 
-		// Skip boundary-clamped results (timeSecs==0 often means offset is before first tick)
-		if timeSecs <= 0 {
-			continue
-		}
-
-		// Dedup: skip if within 3 seconds of previous same-type action
-		dup := false
-		for _, prev := range actions {
-			if prev.Type == actionType {
-				dt := timeSecs - prev.TimeSecs
-				if dt < 0 {
-					dt = -dt
-				}
-				if dt < 3 {
-					dup = true
-					break
-				}
-			}
-		}
-		if dup {
-			continue
-		}
-
+		// Retain raw detections; temporal filtering/deduplication requires a clock.
 		actions = append(actions, GameAction{
 			Type:     actionType,
 			TimeSecs: timeSecs,
@@ -805,7 +748,8 @@ func ExtractEquipmentSwitches(ammoEvents []AmmoEvent, weapons map[int]*PlayerWea
 	}
 
 	// Second pass: emit switches only for events after the initialization window.
-	// ev.TimeSecs is already assigned by AssignAmmoTimes (min-max linear interpolation).
+	// Timing is currently unavailable, so initialization cannot be distinguished
+	// from in-round switches; this derived output remains empty.
 	var events []EquipmentSwitchEvent
 	activeWeapon := make(map[int]uint32)
 	for pIdx, eid := range lastWeapon {
