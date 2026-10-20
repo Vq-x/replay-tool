@@ -78,27 +78,29 @@ var counter98Projectiles = map[uint32]string{
 	projectileVfxHash: "vfx-projectile",
 }
 
-// allGadgetHashesA is the union of every known +60-offset gadget hash across
-// all counter values. Used in the counter-independent scan path.
+// allGadgetHashesA contains only unambiguous +60-offset identifiers.
+// A shared hash cannot identify a gadget without additional evidence. Keep
+// +56 identifiers out of this table, and reserve pair-based identifiers for
+// the stronger (+60, +64) lookup below.
 var allGadgetHashesA = func() map[uint32]string {
 	out := make(map[uint32]string)
-	for h, n := range counter142Gadgets {
-		out[h] = n
+	ambiguous := make(map[uint32]bool)
+	for _, table := range []map[uint32]string{
+		counter142Gadgets, counter138Gadgets, counter150Gadgets,
+		counter154Drones, counter98Projectiles,
+	} {
+		for h, name := range table {
+			if previous, exists := out[h]; exists && previous != name {
+				ambiguous[h] = true
+			}
+			out[h] = name
+		}
 	}
-	for h, n := range counter138Gadgets {
-		out[h] = n
+	for pair := range counter146Gadgets {
+		ambiguous[pair.A] = true
 	}
-	for h, n := range counter150Gadgets {
-		out[h] = n
-	}
-	for h, n := range counter126Gadgets {
-		out[h] = n
-	}
-	for h, n := range counter154Drones {
-		out[h] = n
-	}
-	for h, n := range counter98Projectiles {
-		out[h] = n
+	for h := range ambiguous {
+		delete(out, h)
 	}
 	return out
 }()
@@ -111,11 +113,11 @@ var allGadgetHashesA = func() map[uint32]string {
 // Skips entities whose hashA reads as zero (template / non-bearing SPAWN records).
 func ExtractSpawnHashA(data []byte) map[uint32]uint32 {
 	result := make(map[uint32]uint32)
-	if len(data) < 100 {
+	if len(data) < 16+spawnHashAOffset+4 {
 		return result
 	}
 	pat := []byte{0x61, 0x73, 0x85, 0xFE}
-	for i := 16; i+spawnHashBOffset < len(data); i++ {
+	for i := 16; i+spawnHashAOffset+4 <= len(data); i++ {
 		if data[i] != pat[0] || data[i+1] != pat[1] || data[i+2] != pat[2] || data[i+3] != pat[3] {
 			continue
 		}
@@ -136,27 +138,24 @@ func ExtractSpawnHashA(data []byte) map[uint32]uint32 {
 }
 
 // ExtractSpawnGadgetHashes walks the binary for documented gadget-identifying
-// hashes and attributes each one to the nearest preceding SPAWN archetype's
+// hashes and attributes each one to the SPAWN archetype's
 // entity ref. The historical "counter-gated" path doesn't work for Y11S1+
 // (counter byte at +8 reads as 0 across all 372 SPAWN matches), so this
-// path is counter-INDEPENDENT: find a known gadget hash, look backward up to
-// 70 bytes for the SPAWN pattern, read the entity ref at pattern-12.
+// path is counter-INDEPENDENT: find a known gadget hash, check for the SPAWN
+// pattern at its documented offset, and read the entity ref at pattern-12.
 //
 // counters map is accepted for compatibility but currently unused.
 func ExtractSpawnGadgetHashes(data []byte, counters map[uint32]uint32) map[uint32]string {
 	_ = counters
 	result := make(map[uint32]string)
-	if len(data) < 100 {
+	if len(data) < 16+spawnHashCOffset+4 {
 		return result
 	}
 	pat := [4]byte{0x61, 0x73, 0x85, 0xFE}
 
-	// Single-hash gadgets at +60 (counter-142/138/150) and +56 (counter-126).
+	// Unambiguous single-hash gadgets at +60 and +56 (counter-126).
 	scanSingle := func(targetHashes map[uint32]string, offsetFromArchetype int) {
-		for i := 16; i+4 < len(data); i++ {
-			if i+4 > len(data) {
-				break
-			}
+		for i := 16; i+4 <= len(data); i++ {
 			h := binary.LittleEndian.Uint32(data[i : i+4])
 			name, ok := targetHashes[h]
 			if !ok {
@@ -172,8 +171,8 @@ func ExtractSpawnGadgetHashes(data []byte, counters map[uint32]uint32) map[uint3
 				continue
 			}
 			eid := binary.LittleEndian.Uint32(data[archeStart-12 : archeStart-8])
-			if eid>>24 < 0xF0 && eid>>24 != 0 {
-				// allow low-id non-player entities
+			if eid == 0 {
+				continue
 			}
 			if _, already := result[eid]; already {
 				continue
@@ -185,7 +184,7 @@ func ExtractSpawnGadgetHashes(data []byte, counters map[uint32]uint32) map[uint3
 	scanSingle(counter126Gadgets, spawnHashCOffset)
 
 	// Multi-component (counter-146) gadgets: hashA at +60, hashB at +64.
-	for i := 16; i+4 < len(data); i++ {
+	for i := 16; i+4 <= len(data); i++ {
 		hA := binary.LittleEndian.Uint32(data[i : i+4])
 		// Quick filter: hashA must be one of the known multi-component values.
 		isA := false
@@ -215,9 +214,10 @@ func ExtractSpawnGadgetHashes(data []byte, counters map[uint32]uint32) map[uint3
 			continue
 		}
 		eid := binary.LittleEndian.Uint32(data[archeStart-12 : archeStart-8])
-		if _, already := result[eid]; already {
+		if eid == 0 {
 			continue
 		}
+		// A complete pair is stronger evidence than a single hash.
 		result[eid] = name
 	}
 	return result
@@ -341,9 +341,9 @@ func ExtractGadgetInventory(data []byte, entityToPlayer map[uint32]int) []Gadget
 // LabelDamageRate maps a damage rate value (from health update sub-property
 // 0x475BB68B) to a human-readable hit type.
 //
-//   0.067 → "dot" (gas/poison/bleed tick)
-//   0.133 → "bullet"
-//   other → "" (unknown / not applicable)
+//	0.067 → "dot" (gas/poison/bleed tick)
+//	0.133 → "bullet"
+//	other → "" (unknown / not applicable)
 //
 // Tolerance ±0.005 to allow for f32 noise.
 func LabelDamageRate(rate float32) string {
